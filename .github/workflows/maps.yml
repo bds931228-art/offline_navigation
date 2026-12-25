@@ -1,0 +1,43 @@
+name: Build Iraq offline maps
+
+on:
+  schedule:
+    - cron: "0 2 1 * *"   # أول كل شهر
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maps
+  cancel-in-progress: false
+
+jobs:
+  maps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r maps/requirements.txt
+      - run: bash maps/build_pack.sh "$RUNNER_TEMP/maps"
+      - name: Publish to the maps-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/maps"
+          gh release view maps-latest >/dev/null 2>&1 || \
+            gh release create maps-latest --title "Iraq offline maps" --latest=false \
+              --notes "خرائط العراق دون إنترنت. البيانات © OpenStreetMap contributors (ODbL)."
+          # الحزمة أولاً ثم الفهرس، حتى لا يشير الفهرس إلى ملف غير مرفوع
+          gh release upload maps-latest iraq-maps-*.zip --clobber
+          gh release upload maps-latest manifest.json --clobber
+          # يُبقي آخر حزمتين
+          gh release view maps-latest --json assets -q '.assets[].name' | grep '^iraq-maps-' | sort | head -n -2 | \
+            while read -r old; do gh release delete-asset maps-latest "$old" --yes; done
