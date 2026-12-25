@@ -63,6 +63,7 @@ kotlin {
 dependencies {
     // توجيه داخل الجهاز (Valhalla)
     implementation("io.github.rallista:valhalla-mobile:0.6.6")
+    implementation("io.github.rallista:valhalla-models-config:0.6.0")
     implementation("org.maplibre.gl:android-sdk:11.5.2")
     val composeBom = platform("androidx.compose:compose-bom:2024.02.00")
     implementation(composeBom)
